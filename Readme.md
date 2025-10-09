@@ -1,39 +1,53 @@
-# Prefect调度版本的task2
+# 使用 Prefect 库的算法框架演示
 
-# Developing Guide
+# 开发指南
 
-1. Write a main algo funtion annotated with `@prefect.flow(name="xxx")`
-2. Split key steps into functions annotated with `@prefect.task` 
-3. Write serve.py to serve algo
+1. 编写算法主函数，添加 `@prefect.flow(name="xxx")` 注解（函数参数支持简单值或Pydantic对象）
+2. 将关键步骤拆分为函数，添加 `@prefect.task` 注解
+3. 编写主代码块 `if __name__ == "__main__"` 来执行算法测试
+    ```python
+    from prefect.testing.utilities import prefect_test_harness
+    with prefect_test_harness():
+      top_words_main("./data", topk=10)
+    ```
+1. 编写 serve.py 来部署算法为Prefect服务
+    ```python
+    from xxx import some_algo_flow
+    prefect.serve(some_algo_flow.to_deployment(name="main"))
+    ```
 
-# How to run
+# 如何运行
 
-- **setup** `pip install -r requirements.txt`
-- **setup** `prefect config set PREFECT_SERVER_ANALYTICS_ENABLED=False PREFECT_API_URL=http://127.0.0.1:4200/api PREFECT_WORKER_QUERY_SECONDS=1 PREFECT_API_REQUEST_TIMEOUT=5 PREFECT_CLIENT_MAX_RETRIES=0`
-- **(optional)** Reset prefect server history `prefect server database reset`
-- **proc1** Start a prefect server `prefect server start --port 4200`
-  > otherwise, all step below will FAIL
+- **安装依赖** `pip install -r requirements.txt`
+- **配置Prefect环境变量** `prefect config set PREFECT_SERVER_ANALYTICS_ENABLED=False PREFECT_API_URL=http://127.0.0.1:4200/api PREFECT_WORKER_QUERY_SECONDS=1 PREFECT_API_REQUEST_TIMEOUT=5 PREFECT_CLIENT_MAX_RETRIES=0`
+- **[可选] 重置状态** 调试出错后重置 prefect 任务队列，避免任务失败重试 `prefect server database reset`
 
-## Run Test Func
+> 下面给出三种运行方式
 
-- **proc2** `python main.py`
+## Case-1 直接运行 flow 函数（用于调试）
 
-## Trigger by Prefect Locally
+`python main.py`
 
-- **proc2** `python serve.py`
-- **proc3** schedule the flow 
+## Case-2 部署为本地Prefect服务进程
+
+- **进程1** 启动 prefect 服务器 `prefect server start --port 4200`
+- **进程2** 启动算法服务 `python serve.py`
+- **进程3** 触发flow执行
   ```shell
   prefect deployment run top_words/main --watch -p data_dir=./data -p topk=10
   ```
 
-## Trigger by Prefect in Docker
+## Case-3 部署为Docker容器内Prefect服务
 
-- **build** `docker build . -t task_topk`
-- **proc2** Run Docker Container
-  ```shell
-  docker run --rm --network=host -e PREFECT_WORKER_QUERY_SECONDS=1 -e PREFECT_API_URL=http://127.0.0.1:4200/api task_topk
-  ```
-- **proc3** schedule the flow 
+- **进程1** 启动 prefect 服务器 `prefect server start --port 4200`
+
+- **进程2** 
+  构建 Docker 容器 `docker build . -t task_topk`
+  运行 Docker 容器
+    ```shell
+    docker run --rm --network=host -e PREFECT_WORKER_QUERY_SECONDS=1 -e PREFECT_API_URL=http://127.0.0.1:4200/api task_topk
+    ```
+- **进程3** 触发flow执行
   ```sh
   prefect deployment run top_words/main --watch -p data_dir=./data -p topk=10
   ```

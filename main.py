@@ -89,7 +89,6 @@ def save_topk_words(file_path: str, output: TopWordOutput):
 
 @prefect.flow(name="top_words", log_prints=True)
 def top_words_main(data_dir: str, topk: int = 10):
-    print(f"flow PID: {os.getpid()}")
     words = read_passage_words(path.join(data_dir, "passage.txt"))
     word_freq_data = calc_word_freq(words)
     stop_words = read_stop_words(path.join(data_dir, "stop_words.txt"))
