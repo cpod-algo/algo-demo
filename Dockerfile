@@ -5,6 +5,5 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 COPY *.py .
-COPY ./data ./data
 
 CMD python serve.py

@@ -18,6 +18,7 @@ def prefect_iter(
     for item in tqdm(iter, total=total):
         yield item
         i += 1
-        update_progress_artifact(progress_id, progress=100 * i / total)
+        if i % 10 == 0:
+            update_progress_artifact(progress_id, progress=100 * i / total)
 
     update_progress_artifact(progress_id, progress=100)
